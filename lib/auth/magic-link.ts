@@ -98,14 +98,20 @@ export async function sendMagicLinkEmail(
 
   const t = await emailDictionary(signIn.locale);
   if (link) {
-    await sendEmail({ to: email, subject: t.signInLinkSubject.replace("{code}", code), text: magicLinkText(t, link, code), html: magicLinkHtml(t, link, code) });
+    await sendEmail({
+      to: email,
+      subject: t.signInLinkSubject.replace("{code}", code),
+      text: magicLinkText(t, link, code),
+      html: magicLinkHtml(t, link, code),
+      appName: signIn.appName,
+    });
     return;
   }
   const intro = signIn.appName ? t.signInCodeForAppIntro.replace("{app}", signIn.appName) : t.signInCodeIntro;
   const subject = signIn.appName
     ? t.signInCodeForAppSubject.replace("{app}", signIn.appName).replace("{code}", code)
     : t.signInCodeSubject.replace("{code}", code);
-  await sendEmail({ to: email, subject, text: magicCodeText(t, intro, code), html: magicCodeHtml(t, intro, code) });
+  await sendEmail({ to: email, subject, text: magicCodeText(t, intro, code), html: magicCodeHtml(t, intro, code), appName: signIn.appName });
 }
 
 function magicLinkText(t: EmailDict, link: string, code: string): string {

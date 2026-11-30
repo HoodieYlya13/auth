@@ -31,6 +31,19 @@ export interface Email {
   subject: string;
   text: string;
   html: string;
+  /** The app a sign-in started from: the email comes from it. Otherwise, from the account. */
+  appName?: string | null;
+}
+
+const SENDING_DOMAIN = "noreply.hy13dev.com";
+const ACCOUNT_SENDER = `HY13 Account <account@${SENDING_DOMAIN}>`;
+
+/** "Werewolves <werewolves@noreply.hy13dev.com>" for an app, the account's own address otherwise. */
+export function senderAddress(appName: string | null | undefined): string {
+  const displayName = appName?.replace(/["<>\\]/g, "").trim();
+  const localPart = appName?.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (!displayName || !localPart) return ACCOUNT_SENDER;
+  return `${displayName} <${localPart}@${SENDING_DOMAIN}>`;
 }
 
 /** Sent with Resend in production; outside it, only logged. */
@@ -38,10 +51,8 @@ export async function sendEmail(email: Email): Promise<void> {
   if (process.env.NODE_ENV !== "production") return console.log(`✉️ ${email.subject} → ${email.to}\n${email.text}`);
 
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const { error } = await resend.emails.send({
-    from: process.env.EMAIL_FROM ?? "Auth <onboarding@resend.dev>",
-    ...email,
-  });
+  const { appName, ...message } = email;
+  const { error } = await resend.emails.send({ from: senderAddress(appName), ...message });
   if (error) throw new Error(`Failed to send "${email.subject}": ${error.message}`);
 }
 
